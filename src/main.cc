@@ -191,7 +191,10 @@ int main(int argc, char** argv) {
                                 : Color{0.50f, 0.50f, 0.55f, 1.0f});
 
                     auto entry_col = std::make_shared<FlexColumn>(
-                        std::vector<std::shared_ptr<Widget>>{ fam_lbl, sty_lbl });
+                        std::vector<std::shared_ptr<Widget>>{ fam_lbl, sty_lbl,
+                            // as wide as the button, which would centre it otherwise
+                            std::make_shared<FlexRow>(std::vector<std::shared_ptr<Widget>>{
+                                std::make_shared<Spacer>(1, 0, true)}) });
                     entry_col->setGap(2.0f);
 
                     auto entry_btn = std::make_shared<ButtonWidget>(
@@ -275,6 +278,7 @@ int main(int argc, char** argv) {
             font_col->setGap(1.0f);
             *font_col_ptr = font_col;
 
+            font_col->setCrossAxisAlignment(CrossAxisAlignment::Stretch);
             auto font_scroll = std::make_shared<ScrollViewWidget>(font_col);
             font_scroll->setFlexGrow(1.0f);
 
@@ -291,6 +295,7 @@ int main(int argc, char** argv) {
             auto left_panel = std::make_shared<FlexColumn>(
                 std::vector<std::shared_ptr<Widget>>{ left_hdr_row, font_scroll });
             left_panel->setFixedSize(280.0f, 0.0f);
+            left_panel->setCrossAxisAlignment(CrossAxisAlignment::Stretch);
             left_panel->setBackgroundColor(Color{0.12f, 0.12f, 0.14f, 1.0f});
 
             // ── Right panel — preview + info ──────────────────────────────────
@@ -371,6 +376,7 @@ int main(int argc, char** argv) {
             auto preview_card = std::make_shared<FlexColumn>(
                 std::vector<std::shared_ptr<Widget>>{ preview_scroll });
             preview_card->setFlexGrow(1.0f);
+            preview_card->setCrossAxisAlignment(CrossAxisAlignment::Stretch);
             preview_card->setBackgroundColor(Color{0.08f, 0.08f, 0.09f, 1.0f});
 
             // Font info section
@@ -397,7 +403,7 @@ int main(int argc, char** argv) {
                     info_family, info_style, info_path, info_fmt, info_type });
             info_col->setGap(2.0f);
             info_col->setPadding(8.0f);
-            info_col->setFixedSize(0.0f, 80.0f);
+            info_col->setFixedSize(0.0f, 104.0f);
             info_col->setBackgroundColor(Color{0.13f, 0.13f, 0.15f, 1.0f});
 
             // Right panel assembly
@@ -411,6 +417,7 @@ int main(int argc, char** argv) {
                     std::make_shared<DividerWidget>(0.5f),
                     info_col });
             right_panel->setFlexGrow(1.0f);
+            right_panel->setCrossAxisAlignment(CrossAxisAlignment::Stretch);
             right_panel->setBackgroundColor(Color{0.10f, 0.10f, 0.12f, 1.0f});
 
             // ── Main content row ──────────────────────────────────────────────

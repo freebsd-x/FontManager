@@ -479,6 +479,7 @@ int main(int argc, char** argv) {
 
             // ── XBus broadcast: FontsChanged ──────────────────────────────────
             xbus.OnBroadcast([refresh_fonts, selected_idx](const XBusMessage& msg) {
+                if (XFileDialog::handleBroadcast(msg)) return;      // the font that was picked
                 if (std::strcmp(msg.service_name_, "com.freebsdx.FontManager") == 0 &&
                     msg.opcode_ == static_cast<uint32_t>(FontManagerOpcode::FontsChanged)) {
                     *selected_idx = -1;

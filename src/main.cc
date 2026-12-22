@@ -10,6 +10,7 @@
 //   Footer (40px): selected font label + Remove button (user fonts only)
 
 #include "xkit/widget.h"
+#include "xkit/translator.h"
 #include "xkit/application.h"
 #include "xkit/xbus_client.h"
 #include "xkit/file_dialog.h"
@@ -58,7 +59,7 @@ int main(int argc, char** argv) {
 
     auto set_status = [status_lbl_ptr, status_str](const std::string& msg) {
         *status_str = msg;
-        if (*status_lbl_ptr) (*status_lbl_ptr)->setText(msg);
+        if (*status_lbl_ptr) (*status_lbl_ptr)->setText(fbx::xkit::tr(msg));
     };
 
     // ── Root ─────────────────────────────────────────────────────────────────
@@ -69,14 +70,14 @@ int main(int argc, char** argv) {
                              /*is_shell=*/false,
         [&](XBusClient& xbus) {
             g_xbus = &xbus;
-            XApplication::setTitle("Font Manager");
+            XApplication::setTitle(fbx::xkit::tr("Font Manager"));
 
             // ── refresh_fonts ─────────────────────────────────────────────────
             *refresh_fonts = [all_fonts, font_col_ptr, rebuild_list, set_status]() {
                 if (!g_xbus) return;
                 all_fonts->clear();
 
-                set_status("Loading fonts…");
+                set_status(fbx::xkit::tr("Loading fonts…"));
 
                 auto fetch = std::make_shared<std::function<void(uint32_t)>>();
                 *fetch = [all_fonts, font_col_ptr, rebuild_list, set_status, fetch](uint32_t page) {
@@ -132,15 +133,15 @@ int main(int argc, char** argv) {
 
                 // Update info labels
                 if (*info_family_ptr) (*info_family_ptr)->setText(
-                    std::string("Family: ") + fi.family_);
+                    fbx::xkit::trf("Family: {0}", {fi.family_}));
                 if (*info_style_ptr)  (*info_style_ptr)->setText(
-                    std::string("Style: ") + fi.style_);
+                    fbx::xkit::trf("Style: {0}", {fi.style_}));
                 if (*info_path_ptr)   (*info_path_ptr)->setText(
-                    std::string("Path: ") + fi.path_);
+                    fbx::xkit::trf("Path: {0}", {fi.path_}));
                 if (*info_fmt_ptr)    (*info_fmt_ptr)->setText(
-                    std::string("Format: ") + fi.format_);
+                    fbx::xkit::trf("Format: {0}", {fi.format_}));
                 if (*info_type_ptr)   (*info_type_ptr)->setText(
-                    fi.is_user_installed_ ? "User-installed" : "System font");
+                    fbx::xkit::tr(fi.is_user_installed_ ? "User-installed" : "System font"));
 
                 // Enable Remove only for user fonts
                 if (*remove_btn_ptr) {
@@ -226,11 +227,11 @@ int main(int argc, char** argv) {
             };
 
             // ── Title / search bar ────────────────────────────────────────────
-            auto title_lbl = std::make_shared<TextWidget>("Font Manager", 16.0f);
+            auto title_lbl = std::make_shared<TextWidget>(fbx::xkit::tr("Font Manager"), 16.0f);
             title_lbl->setColor(Color{0.95f, 0.95f, 0.95f, 1.0f});
 
             auto search_input = std::make_shared<TextInputWidget>("");
-            search_input->setPlaceholder("Search fonts…");
+            search_input->setPlaceholder(fbx::xkit::tr("Search fonts…"));
             search_input->setFlexGrow(1.0f);
             search_input->setFixedSize(0.0f, 28.0f);
             search_input->setOnChanged([filter_str, rebuild_list](const std::string& txt) {
@@ -238,12 +239,12 @@ int main(int argc, char** argv) {
                 if (*rebuild_list) (*rebuild_list)();
             });
 
-            auto install_btn = std::make_shared<ButtonWidget>("+ Install Font",
+            auto install_btn = std::make_shared<ButtonWidget>(fbx::xkit::tr("+ Install Font"),
                 [set_status, refresh_fonts]() {
                     if (!g_xbus) return;
                     XFileDialog::openFile(
                         *g_xbus,
-                        "Select font file",
+                        fbx::xkit::tr("Select font file"),
                         "font/*",
                         [set_status, refresh_fonts](const std::string& path) {
                             if (path.empty()) return;
@@ -282,7 +283,7 @@ int main(int argc, char** argv) {
             auto font_scroll = std::make_shared<ScrollViewWidget>(font_col);
             font_scroll->setFlexGrow(1.0f);
 
-            auto left_hdr = std::make_shared<TextWidget>("INSTALLED FONTS", 11.0f);
+            auto left_hdr = std::make_shared<TextWidget>(fbx::xkit::tr("INSTALLED FONTS"), 11.0f);
             left_hdr->setColor(Color{0.50f, 0.55f, 0.65f, 1.0f});
             left_hdr->setPadding(6.0f);
 
@@ -337,7 +338,7 @@ int main(int argc, char** argv) {
 
             // Weight buttons
             auto make_weight_btn = [preview_weight, preview_lbl_ptr](uint16_t w, const char* label) {
-                auto btn = std::make_shared<ButtonWidget>(std::string(label),
+                auto btn = std::make_shared<ButtonWidget>(std::string(label),   // (a weight's name, as fonts call it)
                     [w, preview_weight, preview_lbl_ptr]() {
                         *preview_weight = w;
                         if (*preview_lbl_ptr) (*preview_lbl_ptr)->setFontWeight(w);
@@ -364,7 +365,7 @@ int main(int argc, char** argv) {
 
             // Preview text
             auto preview_lbl = std::make_shared<TextWidget>(
-                "The quick brown fox jumps over the lazy dog. 0123456789", 24.0f);
+                fbx::xkit::tr("The quick brown fox jumps over the lazy dog. 0123456789"), 24.0f);
             preview_lbl->setColor(Color{0.92f, 0.92f, 0.95f, 1.0f});
             preview_lbl->setPadding(16.0f);
             preview_lbl->setFlexGrow(1.0f);
@@ -429,22 +430,22 @@ int main(int argc, char** argv) {
             main_row->setFlexGrow(1.0f);
 
             // ── Footer ────────────────────────────────────────────────────────
-            auto status_lbl = std::make_shared<TextWidget>("Ready", 12.0f);
+            auto status_lbl = std::make_shared<TextWidget>(fbx::xkit::tr("Ready"), 12.0f);
             status_lbl->setColor(Color{0.55f, 0.55f, 0.58f, 1.0f});
             status_lbl->setFlexGrow(1.0f);
             *status_lbl_ptr = status_lbl;
-            set_status("Loading fonts…");
+            set_status(fbx::xkit::tr("Loading fonts…"));
 
-            auto remove_btn = std::make_shared<ButtonWidget>("Remove Font",
+            auto remove_btn = std::make_shared<ButtonWidget>(fbx::xkit::tr("Remove Font"),
                 [selected_idx, all_fonts, set_status, refresh_fonts]() {
                     int idx = *selected_idx;
                     if (idx < 0 || idx >= static_cast<int>(all_fonts->size())) {
-                        set_status("Select a user-installed font to remove.");
+                        set_status(fbx::xkit::tr("Select a user-installed font to remove."));
                         return;
                     }
                     const FontInfo& fi = (*all_fonts)[idx];
                     if (!fi.is_user_installed_) {
-                        set_status("System fonts cannot be removed.");
+                        set_status(fbx::xkit::tr("System fonts cannot be removed."));
                         return;
                     }
                     if (!g_xbus) return;

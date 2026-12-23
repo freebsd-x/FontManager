@@ -102,10 +102,8 @@ int main(int argc, char** argv) {
                             if (pg.has_more_) {
                                 if (*fetch) (*fetch)(page + 1);
                             } else {
-                                char buf[48];
-                                std::snprintf(buf, sizeof(buf), "%zu fonts installed",
-                                              all_fonts->size());
-                                set_status(buf);
+                                set_status(fbx::xkit::trf(all_fonts->size() == 1 ? "{0} font installed" : "{0} fonts installed",
+                                                          {std::to_string(all_fonts->size())}));
                                 if (*rebuild_list) (*rebuild_list)();
                             }
                         });
@@ -368,6 +366,7 @@ int main(int argc, char** argv) {
                 "The quick brown fox jumps over the lazy dog. 0123456789", 24.0f);   // (as fonts show it)
             preview_lbl->setColor(Color{0.92f, 0.92f, 0.95f, 1.0f});
             preview_lbl->setPadding(16.0f);
+            preview_lbl->setWrap(true);   // (on as many lines as the pane needs, at any size)
             preview_lbl->setFlexGrow(1.0f);
             *preview_lbl_ptr = preview_lbl;
 

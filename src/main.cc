@@ -365,7 +365,7 @@ int main(int argc, char** argv) {
 
             // Preview text
             auto preview_lbl = std::make_shared<TextWidget>(
-                fbx::xkit::tr("The quick brown fox jumps over the lazy dog. 0123456789"), 24.0f);
+                "The quick brown fox jumps over the lazy dog. 0123456789", 24.0f);   // (as fonts show it)
             preview_lbl->setColor(Color{0.92f, 0.92f, 0.95f, 1.0f});
             preview_lbl->setPadding(16.0f);
             preview_lbl->setFlexGrow(1.0f);

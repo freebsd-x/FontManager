@@ -64,7 +64,7 @@ int main(int argc, char** argv) {
 
     // ── Root ─────────────────────────────────────────────────────────────────
     auto root_col = std::make_shared<FlexColumn>();
-    root_col->setBackgroundColor(Color{0.10f, 0.10f, 0.10f, 1.0f});
+    root_col->setBackgroundColor(ThemeRole::Background);
 
     return XApplication::Run(root_col, "/tmp/freebsdx.sock", /*sandboxed=*/false,
                              /*is_shell=*/false,
@@ -145,8 +145,8 @@ int main(int argc, char** argv) {
                 if (*remove_btn_ptr) {
                     bool can_remove = fi.is_user_installed_ != 0;
                     (*remove_btn_ptr)->setBackgroundColor(
-                        can_remove ? Color{0.55f, 0.18f, 0.18f, 1.0f}
-                                   : Color{0.22f, 0.22f, 0.24f, 1.0f});
+                        can_remove ? ThemeRole::DangerFill
+                                   : ThemeRole::SurfaceRaised);
                 }
             };
 
@@ -181,13 +181,13 @@ int main(int argc, char** argv) {
                     bool is_sel = (i == cur_sel);
                     bool is_user = fi.is_user_installed_ != 0;
 
-                    auto fam_lbl = std::make_shared<TextWidget>(fam, 13.0f);
-                    fam_lbl->setColor(Color{0.92f, 0.92f, 0.95f, 1.0f});
+                    auto fam_lbl = std::make_shared<TextWidget>(fam, textSize(TextRole::Body));
+                    fam_lbl->setColor(ThemeRole::Text);
 
-                    auto sty_lbl = std::make_shared<TextWidget>(sty, 11.0f);
+                    auto sty_lbl = std::make_shared<TextWidget>(sty, textSize(TextRole::Caption));
                     sty_lbl->setColor(
-                        is_user ? Color{0.50f, 0.80f, 0.55f, 1.0f}
-                                : Color{0.50f, 0.50f, 0.55f, 1.0f});
+                        is_user ? ThemeRole::Success
+                                : ThemeRole::TextSecondary);
 
                     auto entry_col = std::make_shared<FlexColumn>(
                         std::vector<std::shared_ptr<Widget>>{ fam_lbl, sty_lbl,
@@ -209,29 +209,32 @@ int main(int argc, char** argv) {
                                 if (btn) {
                                     btn->setBackgroundColor(
                                         (static_cast<int>(j) == i)
-                                            ? Color{0.18f, 0.28f, 0.50f, 1.0f}
-                                            : Color{0.13f, 0.13f, 0.15f, 1.0f});
+                                            ? ThemeRole::AccentFill
+                                            : ThemeRole::Surface);
                                 }
                             }
                         });
                     entry_btn->setPadding(8.0f);
                     entry_btn->setFixedSize(0.0f, 50.0f);
                     entry_btn->setBackgroundColor(
-                        is_sel ? Color{0.18f, 0.28f, 0.50f, 1.0f}
-                               : Color{0.13f, 0.13f, 0.15f, 1.0f});
+                        is_sel ? ThemeRole::AccentFill
+                               : ThemeRole::Surface);
 
                     col->addChild(entry_btn);
                 }
             };
 
             // ── Title / search bar ────────────────────────────────────────────
-            auto title_lbl = std::make_shared<TextWidget>(fbx::xkit::tr("Font Manager"), 16.0f);
-            title_lbl->setColor(Color{0.95f, 0.95f, 0.95f, 1.0f});
+            auto title_lbl = std::make_shared<TextWidget>(fbx::xkit::tr("Font Manager"), textSize(TextRole::Subtitle));
+            title_lbl->setColor(ThemeRole::Text);
 
             auto search_input = std::make_shared<TextInputWidget>("");
             search_input->setPlaceholder(fbx::xkit::tr("Search fonts…"));
             search_input->setFlexGrow(1.0f);
             search_input->setFixedSize(0.0f, 28.0f);
+            search_input->setPadding(8.0f);
+            search_input->setBorderRadius(radius::control);
+            search_input->setBackgroundColor(ThemeRole::Background);   // a field, set into the bar
             search_input->setOnChanged([filter_str, rebuild_list](const std::string& txt) {
                 *filter_str = txt;
                 if (*rebuild_list) (*rebuild_list)();
@@ -260,9 +263,9 @@ int main(int argc, char** argv) {
                                 });
                         });
                 });
-            install_btn->setFontSize(12.0f);
+            install_btn->setFontSize(textSize(TextRole::Body));
             install_btn->setFixedSize(120.0f, 28.0f);
-            install_btn->setBackgroundColor(Color{0.20f, 0.38f, 0.22f, 1.0f});
+            install_btn->setBackgroundColor(ThemeRole::AccentFill);
 
             auto title_row = std::make_shared<FlexRow>(
                 std::vector<std::shared_ptr<Widget>>{ title_lbl, search_input, install_btn });
@@ -270,7 +273,7 @@ int main(int argc, char** argv) {
             title_row->setFixedSize(0.0f, 44.0f);
             title_row->setPadding(10.0f);
             title_row->setGap(10.0f);
-            title_row->setBackgroundColor(Color{0.12f, 0.12f, 0.14f, 1.0f});
+            title_row->setBackgroundColor(ThemeRole::Surface);
 
             // ── Left panel — font list ────────────────────────────────────────
             auto font_col = std::make_shared<FlexColumn>();
@@ -281,21 +284,21 @@ int main(int argc, char** argv) {
             auto font_scroll = std::make_shared<ScrollViewWidget>(font_col);
             font_scroll->setFlexGrow(1.0f);
 
-            auto left_hdr = std::make_shared<TextWidget>(fbx::xkit::tr("INSTALLED FONTS"), 11.0f);
-            left_hdr->setColor(Color{0.50f, 0.55f, 0.65f, 1.0f});
+            auto left_hdr = std::make_shared<TextWidget>(fbx::xkit::tr("INSTALLED FONTS"), textSize(TextRole::Caption));
+            left_hdr->setColor(ThemeRole::TextSecondary);
             left_hdr->setPadding(6.0f);
 
             auto left_hdr_row = std::make_shared<FlexRow>(
                 std::vector<std::shared_ptr<Widget>>{ left_hdr });
             left_hdr_row->setFixedSize(0.0f, 26.0f);
             left_hdr_row->setCrossAxisAlignment(CrossAxisAlignment::Center);
-            left_hdr_row->setBackgroundColor(Color{0.14f, 0.14f, 0.16f, 1.0f});
+            left_hdr_row->setBackgroundColor(ThemeRole::Surface);
 
             auto left_panel = std::make_shared<FlexColumn>(
                 std::vector<std::shared_ptr<Widget>>{ left_hdr_row, font_scroll });
             left_panel->setFixedSize(280.0f, 0.0f);
             left_panel->setCrossAxisAlignment(CrossAxisAlignment::Stretch);
-            left_panel->setBackgroundColor(Color{0.12f, 0.12f, 0.14f, 1.0f});
+            left_panel->setBackgroundColor(ThemeRole::Surface);
 
             // ── Right panel — preview + info ──────────────────────────────────
 
@@ -316,9 +319,9 @@ int main(int argc, char** argv) {
                         *preview_size = sz;
                         if (*preview_lbl_ptr) (*preview_lbl_ptr)->setFontSize(sz);
                     });
-                btn->setFontSize(11.0f);
+                btn->setFontSize(textSize(TextRole::Caption));
                 btn->setFixedSize(44.0f, 26.0f);
-                btn->setBackgroundColor(Color{0.22f, 0.22f, 0.25f, 1.0f});
+                btn->setBackgroundColor(ThemeRole::SurfaceRaised);
                 return btn;
             };
 
@@ -332,7 +335,7 @@ int main(int argc, char** argv) {
             sizes_row->setFixedSize(0.0f, 36.0f);
             sizes_row->setPadding(4.0f);
             sizes_row->setGap(4.0f);
-            sizes_row->setBackgroundColor(Color{0.13f, 0.13f, 0.15f, 1.0f});
+            sizes_row->setBackgroundColor(ThemeRole::Surface);
 
             // Weight buttons
             auto make_weight_btn = [preview_weight, preview_lbl_ptr](uint16_t w, const char* label) {
@@ -341,9 +344,9 @@ int main(int argc, char** argv) {
                         *preview_weight = w;
                         if (*preview_lbl_ptr) (*preview_lbl_ptr)->setFontWeight(w);
                     });
-                btn->setFontSize(11.0f);
+                btn->setFontSize(textSize(TextRole::Caption));
                 btn->setFixedSize(60.0f, 26.0f);
-                btn->setBackgroundColor(Color{0.22f, 0.22f, 0.25f, 1.0f});
+                btn->setBackgroundColor(ThemeRole::SurfaceRaised);
                 return btn;
             };
 
@@ -359,12 +362,12 @@ int main(int argc, char** argv) {
             weights_row->setFixedSize(0.0f, 36.0f);
             weights_row->setPadding(4.0f);
             weights_row->setGap(4.0f);
-            weights_row->setBackgroundColor(Color{0.12f, 0.12f, 0.14f, 1.0f});
+            weights_row->setBackgroundColor(ThemeRole::Surface);
 
             // Preview text
             auto preview_lbl = std::make_shared<TextWidget>(
-                "The quick brown fox jumps over the lazy dog. 0123456789", 24.0f);   // (as fonts show it)
-            preview_lbl->setColor(Color{0.92f, 0.92f, 0.95f, 1.0f});
+                "The quick brown fox jumps over the lazy dog. 0123456789", textSize(TextRole::LargeTitle));   // (as fonts show it)
+            preview_lbl->setColor(ThemeRole::Text);
             preview_lbl->setPadding(16.0f);
             preview_lbl->setWrap(true);   // (on as many lines as the pane needs, at any size)
             preview_lbl->setFlexGrow(1.0f);
@@ -377,12 +380,12 @@ int main(int argc, char** argv) {
                 std::vector<std::shared_ptr<Widget>>{ preview_scroll });
             preview_card->setFlexGrow(1.0f);
             preview_card->setCrossAxisAlignment(CrossAxisAlignment::Stretch);
-            preview_card->setBackgroundColor(Color{0.08f, 0.08f, 0.09f, 1.0f});
+            preview_card->setBackgroundColor(ThemeRole::Surface);
 
             // Font info section
             auto make_info_lbl = []() {
-                auto lbl = std::make_shared<TextWidget>("", 11.0f);
-                lbl->setColor(Color{0.55f, 0.55f, 0.58f, 1.0f});
+                auto lbl = std::make_shared<TextWidget>("", textSize(TextRole::Caption));
+                lbl->setColor(ThemeRole::TextSecondary);
                 lbl->setPadding(2.0f);
                 return lbl;
             };
@@ -404,7 +407,7 @@ int main(int argc, char** argv) {
             info_col->setGap(2.0f);
             info_col->setPadding(8.0f);
             info_col->setFixedSize(0.0f, 104.0f);
-            info_col->setBackgroundColor(Color{0.13f, 0.13f, 0.15f, 1.0f});
+            info_col->setBackgroundColor(ThemeRole::Surface);
 
             // Right panel assembly
             auto right_panel = std::make_shared<FlexColumn>(
@@ -418,7 +421,7 @@ int main(int argc, char** argv) {
                     info_col });
             right_panel->setFlexGrow(1.0f);
             right_panel->setCrossAxisAlignment(CrossAxisAlignment::Stretch);
-            right_panel->setBackgroundColor(Color{0.10f, 0.10f, 0.12f, 1.0f});
+            right_panel->setBackgroundColor(ThemeRole::Background);
 
             // ── Main content row ──────────────────────────────────────────────
             auto main_row = std::make_shared<FlexRow>(
@@ -429,8 +432,8 @@ int main(int argc, char** argv) {
             main_row->setFlexGrow(1.0f);
 
             // ── Footer ────────────────────────────────────────────────────────
-            auto status_lbl = std::make_shared<TextWidget>(fbx::xkit::tr("Ready"), 12.0f);
-            status_lbl->setColor(Color{0.55f, 0.55f, 0.58f, 1.0f});
+            auto status_lbl = std::make_shared<TextWidget>(fbx::xkit::tr("Ready"), textSize(TextRole::Body));
+            status_lbl->setColor(ThemeRole::TextSecondary);
             status_lbl->setFlexGrow(1.0f);
             *status_lbl_ptr = status_lbl;
             set_status(fbx::xkit::tr("Loading fonts…"));
@@ -461,9 +464,9 @@ int main(int argc, char** argv) {
                             // FontsChanged broadcast triggers refresh
                         });
                 });
-            remove_btn->setFontSize(12.0f);
+            remove_btn->setFontSize(textSize(TextRole::Body));
             remove_btn->setFixedSize(110.0f, 28.0f);
-            remove_btn->setBackgroundColor(Color{0.22f, 0.22f, 0.24f, 1.0f}); // disabled look
+            remove_btn->setBackgroundColor(ThemeRole::SurfaceRaised); // disabled look
             *remove_btn_ptr = remove_btn;
 
             auto footer_row = std::make_shared<FlexRow>(
@@ -472,7 +475,7 @@ int main(int argc, char** argv) {
             footer_row->setFixedSize(0.0f, 40.0f);
             footer_row->setPadding(8.0f);
             footer_row->setGap(8.0f);
-            footer_row->setBackgroundColor(Color{0.12f, 0.12f, 0.14f, 1.0f});
+            footer_row->setBackgroundColor(ThemeRole::Surface);
 
             // ── Assemble root ─────────────────────────────────────────────────
             root_col->addChild(title_row);

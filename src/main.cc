@@ -11,6 +11,7 @@
 
 #include "xkit/list_view.h"
 #include "xkit/widget.h"
+#include "xkit/dialog.h"
 #include "xkit/translator.h"
 #include "xkit/application.h"
 #include "xkit/xbus_client.h"
@@ -412,9 +413,12 @@ int main(int argc, char** argv) {
                         set_status(fbx::xkit::tr("System fonts cannot be removed."));
                         return;
                     }
+                    // (The one chosen now: the list may be another by the time it's answered.)
+                    const std::string path(fi.path_, strnlen(fi.path_, sizeof(fi.path_)));
+                    Dialog::confirm("Remove this font?", fbx::xkit::trf("{0} is deleted from your fonts. This can't be undone.", {path.substr(path.rfind('/') + 1)}), "Remove Font", [path, set_status] {
                     if (!g_xbus) return;
                     FontRemoveRequest req{};
-                    std::strncpy(req.path_, fi.path_, sizeof(req.path_) - 1);
+                    std::strncpy(req.path_, path.c_str(), sizeof(req.path_) - 1);
                     g_xbus->Call("com.freebsdx.FontManager",
                         static_cast<uint32_t>(FontManagerOpcode::RemoveFont),
                         {reinterpret_cast<const uint8_t*>(&req), sizeof(req)},
@@ -425,6 +429,7 @@ int main(int argc, char** argv) {
                             set_status(resp.message_);
                             // FontsChanged broadcast triggers refresh
                         });
+                    });
                 });
             remove_btn->setFontSize(textSize(TextRole::Body));
             remove_btn->setFixedSize(110.0f, 28.0f);

@@ -9,6 +9,7 @@
 //                          font info (path / format / type)
 //   Footer (40px): selected font label + Remove button (user fonts only)
 
+#include "xkit/list_view.h"
 #include "xkit/widget.h"
 #include "xkit/translator.h"
 #include "xkit/application.h"
@@ -40,7 +41,8 @@ int main(int argc, char** argv) {
     auto status_str     = std::make_shared<std::string>("Loading fonts…");
 
     // Deferred widget pointers
-    auto font_col_ptr    = std::make_shared<std::shared_ptr<FlexColumn>>();
+    auto font_list_ptr   = std::make_shared<std::shared_ptr<ListViewWidget>>();
+    auto shown           = std::make_shared<std::vector<int>>();   // the list's rows: indices into all_fonts
     auto preview_lbl_ptr = std::make_shared<std::shared_ptr<TextWidget>>();
     auto info_family_ptr = std::make_shared<std::shared_ptr<TextWidget>>();
     auto info_style_ptr  = std::make_shared<std::shared_ptr<TextWidget>>();
@@ -73,20 +75,20 @@ int main(int argc, char** argv) {
             XApplication::setTitle(fbx::xkit::tr("Font Manager"));
 
             // ── refresh_fonts ─────────────────────────────────────────────────
-            *refresh_fonts = [all_fonts, font_col_ptr, rebuild_list, set_status]() {
+            *refresh_fonts = [all_fonts, rebuild_list, set_status]() {
                 if (!g_xbus) return;
                 all_fonts->clear();
 
                 set_status(fbx::xkit::tr("Loading fonts…"));
 
                 auto fetch = std::make_shared<std::function<void(uint32_t)>>();
-                *fetch = [all_fonts, font_col_ptr, rebuild_list, set_status, fetch](uint32_t page) {
+                *fetch = [all_fonts, rebuild_list, set_status, fetch](uint32_t page) {
                     FontPageRequest req{};
                     req.page_ = page;
                     g_xbus->Call("com.freebsdx.FontManager",
                         static_cast<uint32_t>(FontManagerOpcode::ListFonts),
                         {reinterpret_cast<const uint8_t*>(&req), sizeof(req)},
-                        [all_fonts, font_col_ptr, rebuild_list, set_status, fetch, page](
+                        [all_fonts, rebuild_list, set_status, fetch, page](
                                 const XBusMessage& r) {
                             FontListPage pg{};
                             std::memcpy(&pg, r.payload_, sizeof(pg));
@@ -151,77 +153,31 @@ int main(int argc, char** argv) {
             };
 
             // ── rebuild_list ──────────────────────────────────────────────────
-            *rebuild_list = [all_fonts, filter_str, selected_idx,
-                             font_col_ptr, apply_selection]() {
-                auto col = *font_col_ptr;
-                if (!col) return;
-                col->clearChildren();
-
-                const std::string& fl = *filter_str;
+            *rebuild_list = [all_fonts, filter_str, selected_idx, shown, font_list_ptr]() {
+                if (!*font_list_ptr) return;
                 auto toLower = [](std::string s) {
                     for (auto& c : s)
                         c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
                     return s;
                 };
-                std::string fll = toLower(fl);
+                const std::string wanted = toLower(*filter_str);
 
-                int cur_sel = *selected_idx;
-
+                std::vector<ListRow> rows;
+                size_t current = ListViewWidget::kNone;
+                shown->clear();
                 for (int i = 0; i < static_cast<int>(all_fonts->size()); ++i) {
                     const FontInfo& fi = (*all_fonts)[i];
-                    std::string fam = fi.family_;
-                    std::string sty = fi.style_;
-
-                    if (!fll.empty()) {
-                        if (toLower(fam).find(fll) == std::string::npos &&
-                            toLower(sty).find(fll) == std::string::npos)
-                            continue;
-                    }
-
-                    bool is_sel = (i == cur_sel);
-                    bool is_user = fi.is_user_installed_ != 0;
-
-                    auto fam_lbl = std::make_shared<TextWidget>(fam, textSize(TextRole::Body));
-                    fam_lbl->setColor(ThemeRole::Text);
-
-                    auto sty_lbl = std::make_shared<TextWidget>(sty, textSize(TextRole::Caption));
-                    sty_lbl->setColor(
-                        is_user ? ThemeRole::Success
-                                : ThemeRole::TextSecondary);
-
-                    auto entry_col = std::make_shared<FlexColumn>(
-                        std::vector<std::shared_ptr<Widget>>{ fam_lbl, sty_lbl,
-                            // as wide as the button, which would centre it otherwise
-                            std::make_shared<FlexRow>(std::vector<std::shared_ptr<Widget>>{
-                                std::make_shared<Spacer>(1, 0, true)}) });
-                    entry_col->setGap(2.0f);
-
-                    auto entry_btn = std::make_shared<ButtonWidget>(
-                        entry_col,
-                        [i, selected_idx, font_col_ptr, apply_selection]() {
-                            *selected_idx = i;
-                            if (*apply_selection) (*apply_selection)();
-                            // Update selection highlight
-                            auto col2 = *font_col_ptr;
-                            if (!col2) return;
-                            for (size_t j = 0; j < col2->childCount(); ++j) {
-                                auto btn = std::dynamic_pointer_cast<ButtonWidget>(col2->childAt(j));
-                                if (btn) {
-                                    btn->setBackgroundColor(
-                                        (static_cast<int>(j) == i)
-                                            ? ThemeRole::AccentFill
-                                            : ThemeRole::Surface);
-                                }
-                            }
-                        });
-                    entry_btn->setPadding(8.0f);
-                    entry_btn->setFixedSize(0.0f, 50.0f);
-                    entry_btn->setBackgroundColor(
-                        is_sel ? ThemeRole::AccentFill
-                               : ThemeRole::Surface);
-
-                    col->addChild(entry_btn);
+                    if (!wanted.empty() && toLower(fi.family_).find(wanted) == std::string::npos &&
+                        toLower(fi.style_).find(wanted) == std::string::npos) continue;
+                    if (i == *selected_idx) current = rows.size();
+                    ListRow row;
+                    row.text = fi.family_;
+                    row.detail = fi.style_;
+                    rows.push_back(std::move(row));
+                    shown->push_back(i);
                 }
+                (*font_list_ptr)->setRows(std::move(rows));
+                (*font_list_ptr)->setCurrent(current);
             };
 
             // ── Title / search bar ────────────────────────────────────────────
@@ -276,12 +232,18 @@ int main(int argc, char** argv) {
             title_row->setBackgroundColor(ThemeRole::Surface);
 
             // ── Left panel — font list ────────────────────────────────────────
-            auto font_col = std::make_shared<FlexColumn>();
-            font_col->setGap(1.0f);
-            *font_col_ptr = font_col;
-
-            font_col->setCrossAxisAlignment(CrossAxisAlignment::Stretch);
-            auto font_scroll = std::make_shared<ScrollViewWidget>(font_col);
+            // (Only the rows in view are drawn: a row of widgets for each font kept the app
+            // at a fifth of a processor core with nothing happening.)
+            auto font_list = std::make_shared<ListViewWidget>();
+            font_list->setPlain(true);
+            font_list->setOnOpen([selected_idx, shown, apply_selection, font_list_ptr](size_t row) {
+                if (row >= shown->size()) return;
+                *selected_idx = (*shown)[row];
+                (*font_list_ptr)->setCurrent(row);
+                if (*apply_selection) (*apply_selection)();
+            });
+            *font_list_ptr = font_list;
+            auto font_scroll = std::make_shared<ScrollViewWidget>(font_list);
             font_scroll->setFlexGrow(1.0f);
 
             auto left_hdr = std::make_shared<TextWidget>(fbx::xkit::tr("INSTALLED FONTS"), textSize(TextRole::Caption));

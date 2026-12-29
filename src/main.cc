@@ -9,6 +9,7 @@
 //                          font info (path / format / type)
 //   Footer (40px): selected font label + Remove button (user fonts only)
 
+#include "font_style.h"
 #include "xkit/list_view.h"
 #include "xkit/widget.h"
 #include "xkit/dialog.h"
@@ -130,12 +131,14 @@ int main(int argc, char** argv) {
 
                 const FontInfo& fi = (*all_fonts)[idx];
 
-                // Update preview TextWidget
+                // The sample, in the style chosen (the weights' buttons change it from there).
+                *preview_weight = font_style::weight(fi.style_);
                 if (*preview_lbl_ptr) {
                     auto* lbl = (*preview_lbl_ptr).get();
                     lbl->setFontFamily(std::string(fi.family_));
                     lbl->setFontSize(*preview_size);
                     lbl->setFontWeight(*preview_weight);
+                    lbl->setFontStyle(font_style::slanted(fi.style_) ? 1 : 0);
                 }
 
                 // Update info labels

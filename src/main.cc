@@ -19,6 +19,7 @@
 #include "shared/protocol.h"
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 #include <cstring>
 #include <cstdio>
@@ -76,21 +77,26 @@ int main(int argc, char** argv) {
             XApplication::setTitle(fbx::xkit::tr("Font Manager"));
 
             // ── refresh_fonts ─────────────────────────────────────────────────
-            *refresh_fonts = [all_fonts, rebuild_list, set_status]() {
+            // (Two changes at once: the later reading counts, or each font would be there twice.)
+            auto reading = std::make_shared<uint32_t>(0);
+            *refresh_fonts = [all_fonts, rebuild_list, set_status, remove_btn_ptr, reading]() {
                 if (!g_xbus) return;
                 all_fonts->clear();
+                const uint32_t mine = ++*reading;
+                if (*remove_btn_ptr) (*remove_btn_ptr)->setBackgroundColor(ThemeRole::SurfaceRaised);   // (none is chosen)
 
                 set_status(fbx::xkit::tr("Loading fonts…"));
 
                 auto fetch = std::make_shared<std::function<void(uint32_t)>>();
-                *fetch = [all_fonts, rebuild_list, set_status, fetch](uint32_t page) {
+                *fetch = [all_fonts, rebuild_list, set_status, fetch, reading, mine](uint32_t page) {
                     FontPageRequest req{};
                     req.page_ = page;
                     g_xbus->Call("com.freebsdx.FontManager",
                         static_cast<uint32_t>(FontManagerOpcode::ListFonts),
                         {reinterpret_cast<const uint8_t*>(&req), sizeof(req)},
-                        [all_fonts, rebuild_list, set_status, fetch, page](
+                        [all_fonts, rebuild_list, set_status, fetch, page, reading, mine](
                                 const XBusMessage& r) {
+                            if (mine != *reading) return;
                             FontListPage pg{};
                             std::memcpy(&pg, r.payload_, sizeof(pg));
 

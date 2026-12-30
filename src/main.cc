@@ -78,25 +78,31 @@ int main(int argc, char** argv) {
             g_xbus = &xbus;
             XApplication::setTitle(fbx::xkit::tr("Font Manager"));
 
+            // Nothing's chosen: nothing's told of it.
+            auto choose_none = [selected_idx, remove_btn_ptr, info_family_ptr, info_style_ptr, info_path_ptr, info_fmt_ptr, info_type_ptr]() {
+                *selected_idx = -1;
+                for (const auto& l : {info_family_ptr, info_style_ptr, info_path_ptr, info_fmt_ptr, info_type_ptr}) if (*l) (*l)->setText("");
+                if (*remove_btn_ptr) (*remove_btn_ptr)->setBackgroundColor(ThemeRole::SurfaceRaised);
+            };
+
             // ── refresh_fonts ─────────────────────────────────────────────────
             // (Two changes at once: the later reading counts, or each font would be there twice.)
             auto reading = std::make_shared<uint32_t>(0);
-            *refresh_fonts = [all_fonts, rebuild_list, set_status, remove_btn_ptr, reading]() {
+            *refresh_fonts = [all_fonts, rebuild_list, set_status, reading, selected_idx, choose_none]() {
                 if (!g_xbus) return;
-                all_fonts->clear();
                 const uint32_t mine = ++*reading;
-                if (*remove_btn_ptr) (*remove_btn_ptr)->setBackgroundColor(ThemeRole::SurfaceRaised);   // (none is chosen)
+                auto read = std::make_shared<std::vector<FontInfo>>();   // (the list stays as it was till it's all there)
 
                 set_status(fbx::xkit::tr("Loading fonts…"));
 
                 auto fetch = std::make_shared<std::function<void(uint32_t)>>();
-                *fetch = [all_fonts, rebuild_list, set_status, fetch, reading, mine](uint32_t page) {
+                *fetch = [all_fonts, rebuild_list, set_status, fetch, reading, mine, read, selected_idx, choose_none](uint32_t page) {
                     FontPageRequest req{};
                     req.page_ = page;
                     g_xbus->Call("com.freebsdx.FontManager",
                         static_cast<uint32_t>(FontManagerOpcode::ListFonts),
                         {reinterpret_cast<const uint8_t*>(&req), sizeof(req)},
-                        [all_fonts, rebuild_list, set_status, fetch, page, reading, mine](
+                        [all_fonts, rebuild_list, set_status, fetch, page, reading, mine, read, selected_idx, choose_none](
                                 const XBusMessage& r) {
                             if (mine != *reading) return;
                             FontListPage pg{};
@@ -107,12 +113,19 @@ int main(int argc, char** argv) {
                                 pg.font_.style_[sizeof(pg.font_.style_)-1]   = '\0';
                                 pg.font_.path_[sizeof(pg.font_.path_)-1]     = '\0';
                                 pg.font_.format_[sizeof(pg.font_.format_)-1] = '\0';
-                                all_fonts->push_back(pg.font_);
+                                read->push_back(pg.font_);
                             }
 
                             if (pg.has_more_) {
                                 if (*fetch) (*fetch)(page + 1);
                             } else {
+                                // The one that was chosen stays so, if it's still there.
+                                const int was = *selected_idx;
+                                std::string path, style;
+                                if (was >= 0 && was < static_cast<int>(all_fonts->size())) path = (*all_fonts)[was].path_, style = (*all_fonts)[was].style_;
+                                all_fonts->swap(*read);
+                                const auto now = std::find_if(all_fonts->begin(), all_fonts->end(), [&](const FontInfo& f) { return !path.empty() && path == f.path_ && style == f.style_; });
+                                if (now != all_fonts->end()) *selected_idx = static_cast<int>(now - all_fonts->begin()); else choose_none();
                                 set_status(fbx::xkit::trf(all_fonts->size() == 1 ? "{0} font installed" : "{0} fonts installed",
                                                           {std::to_string(all_fonts->size())}));
                                 if (*rebuild_list) (*rebuild_list)();
@@ -250,6 +263,14 @@ int main(int argc, char** argv) {
                 if (*apply_selection) (*apply_selection)();
             });
             *font_list_ptr = font_list;
+            // The one the arrow keys went to is the one chosen: what's told, and removed, is its.
+            XApplication::setOnFrame([selected_idx, shown, apply_selection, list = font_list.get()] {
+                const size_t row = list->current();
+                if (row >= shown->size() || (*shown)[row] == *selected_idx) return;
+                *selected_idx = (*shown)[row];
+                if (*apply_selection) (*apply_selection)();
+                XApplication::requestFrame();
+            });
             auto font_scroll = std::make_shared<ScrollViewWidget>(font_list);
             font_scroll->setFlexGrow(1.0f);
 
@@ -461,11 +482,10 @@ int main(int argc, char** argv) {
             if (*refresh_fonts) (*refresh_fonts)();
 
             // ── XBus broadcast: FontsChanged ──────────────────────────────────
-            xbus.OnBroadcast([refresh_fonts, selected_idx](const XBusMessage& msg) {
+            xbus.OnBroadcast([refresh_fonts](const XBusMessage& msg) {
                 if (XFileDialog::handleBroadcast(msg)) return;      // the font that was picked
                 if (std::strcmp(msg.service_name_, "com.freebsdx.FontManager") == 0 &&
                     msg.opcode_ == static_cast<uint32_t>(FontManagerOpcode::FontsChanged)) {
-                    *selected_idx = -1;
                     if (*refresh_fonts) (*refresh_fonts)();
                 }
             });

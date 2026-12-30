@@ -10,6 +10,7 @@
 //   Footer (40px): selected font label + Remove button (user fonts only)
 
 #include "font_style.h"
+#include "shared/letter_case.h"
 #include "xkit/list_view.h"
 #include "xkit/widget.h"
 #include "xkit/dialog.h"
@@ -165,11 +166,7 @@ int main(int argc, char** argv) {
             // ── rebuild_list ──────────────────────────────────────────────────
             *rebuild_list = [all_fonts, filter_str, selected_idx, shown, font_list_ptr]() {
                 if (!*font_list_ptr) return;
-                auto toLower = [](std::string s) {
-                    for (auto& c : s)
-                        c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-                    return s;
-                };
+                const auto toLower = [](const std::string& s) { return fbx::shared::lowerCase(s); };
                 const std::string wanted = toLower(*filter_str);
 
                 std::vector<ListRow> rows;
